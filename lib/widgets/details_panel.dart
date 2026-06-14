@@ -1,8 +1,9 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+
 import 'package:delivery_tracking_flutter/constants/app_colors.dart';
 import 'package:delivery_tracking_flutter/models/delivery_animation_state.dart';
 import 'package:delivery_tracking_flutter/widgets/graphics/vertical_dotted_line_painter.dart';
+import 'package:flutter/material.dart';
 
 class DetailsPanel extends StatelessWidget {
   const DetailsPanel({
@@ -96,7 +97,7 @@ class DetailsPanel extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const CourierCard(),
+                // const CourierCard(),
                 const SizedBox(height: 11),
                 const BottomNavigation(),
               ],
