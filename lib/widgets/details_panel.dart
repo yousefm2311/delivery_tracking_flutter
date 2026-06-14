@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:delivery_tracking_flutter/constants/app_colors.dart';
 import 'package:delivery_tracking_flutter/models/delivery_animation_state.dart';
-import 'package:delivery_tracking_flutter/widgets/graphics/dotted_line_painter.dart';
+import 'package:delivery_tracking_flutter/widgets/graphics/vertical_dotted_line_painter.dart';
 
 class DetailsPanel extends StatelessWidget {
   const DetailsPanel({
@@ -79,16 +79,23 @@ class DetailsPanel extends StatelessWidget {
                 ),
                 BookingHeader(status: state.statusLabel),
                 const SizedBox(height: 16),
-                StatusTimeline(
-                  progress: state.timelineProgress,
-                  activeStep: state.stageIndex,
-                  onStepTapped: onStepTapped,
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: Column(
+                      children: [
+                        StatusTimeline(
+                          progress: state.timelineProgress,
+                          activeStep: state.stageIndex,
+                          onStepTapped: onStepTapped,
+                        ),
+                        const SizedBox(height: 20),
+                        const OrderDetails(),
+                      ],
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 14),
-                const RouteDates(),
-                const SizedBox(height: 14),
-                const OrderDetails(),
-                const Spacer(),
+                const SizedBox(height: 16),
                 const CourierCard(),
                 const SizedBox(height: 11),
                 const BottomNavigation(),
@@ -255,235 +262,230 @@ class _StatusTimelineState extends State<StatusTimeline>
       'Arriving',
       'Delivered',
     ];
+    final descriptions = [
+      'Diriyah, Riyadh',
+      'Riyadh Sorting Center',
+      'Courier Assigned',
+      'In Transit',
+      'Jeddah Hub',
+      'Jawhra, Jeddah',
+    ];
+    final times = [
+      '10:00 AM',
+      '02:30 PM',
+      '04:00 PM',
+      '11:15 PM',
+      '08:45 AM',
+      '10:00 AM',
+    ];
+    final dates = [
+      '18 Oct 2026',
+      '18 Oct 2026',
+      '18 Oct 2026',
+      '18 Oct 2026',
+      '19 Oct 2026',
+      '19 Oct 2026',
+    ];
+
+    const double rowHeight = 76.0;
+    const double nodeWidth = 56.0;
+    final int stepCount = icons.length;
+    final double totalHeight = rowHeight * stepCount;
+    final double firstNodeCenterY = rowHeight / 2;
+    final double lastNodeCenterY = totalHeight - (rowHeight / 2);
+    final double activePathLength = lastNodeCenterY - firstNodeCenterY;
+
+    final smoothProgress = widget.progress.clamp(0.0, 1.0);
+    // Calculate runner Y position matching the progress line
+    final runnerY = firstNodeCenterY + (smoothProgress * activePathLength);
 
     return Container(
-      height: 72,
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.surfaceSoft.withValues(alpha: 0.58),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
       ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final maxWidth = constraints.maxWidth;
-          const nodeWidth = 46.0;
-          final smoothProgress = widget.progress.clamp(0.0, 1.0);
-          final runnerX = (nodeWidth / 2) + smoothProgress * (maxWidth - nodeWidth);
-
-          return Stack(
-            alignment: Alignment.topCenter,
-            children: [
-              // Dotted line centered vertically at y = 24 (matching the 28px node circles center)
-              Positioned(
-                left: nodeWidth / 2,
-                right: nodeWidth / 2,
-                top: 23, // y = 24 (center of 2px stroke)
-                child: CustomPaint(
-                  size: Size(maxWidth - nodeWidth, 2),
-                  painter: DottedLinePainter(progress: smoothProgress),
-                ),
+      child: SizedBox(
+        height: totalHeight,
+        child: Stack(
+          children: [
+            // Background Vertical Dotted Line
+            Positioned(
+              left: nodeWidth / 2 - 1, // center the line on nodeWidth / 2
+              top: firstNodeCenterY,
+              bottom: totalHeight - lastNodeCenterY,
+              child: CustomPaint(
+                size: Size(2, activePathLength),
+                painter: VerticalDottedLinePainter(progress: smoothProgress),
               ),
-              
-              // Perfectly aligned runner dot
-              Positioned(
-                left: runnerX - 3.5, // Center the 7px circle on runnerX
-                top: 20.5, // y = 24 (center of 7px dot)
-                child: IgnorePointer(
-                  child: Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      color: AppColors.orange,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.orange.withValues(alpha: 0.55),
-                          blurRadius: 14,
-                          spreadRadius: 3,
-                        ),
-                      ],
-                    ),
+            ),
+
+            // Live sliding runner dot
+            Positioned(
+              left: (nodeWidth / 2) - 3.5, // Center the 7px dot
+              top: runnerY - 3.5,          // Center the 7px dot vertically
+              child: IgnorePointer(
+                child: Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: AppColors.orange,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.orange.withValues(alpha: 0.55),
+                        blurRadius: 14,
+                        spreadRadius: 3,
+                      ),
+                    ],
                   ),
                 ),
               ),
-              
-              // Steps
-              AnimatedBuilder(
-                animation: _breathController,
-                builder: (context, child) {
-                  final breath = _breathController.value;
-                  return Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: List.generate(icons.length, (index) {
-                      // Circle lights up only when the runner/line reaches it (progress >= index * 0.2)
-                      final active = smoothProgress >= (index * 0.2) - 0.01;
-                      // Circle scales up to indicate it is the current target stage
-                      final current = index == widget.activeStep;
-                      return GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => widget.onStepTapped(index),
-                        child: SizedBox(
-                          width: nodeWidth,
-                          child: Column(
-                            children: [
-                              Transform.scale(
-                                scale: current ? (1.08 + breath * 0.08) : 1.0,
-                                child: Container(
-                                  width: 28,
-                                  height: 28,
-                                  decoration: BoxDecoration(
-                                    color: active
-                                        ? AppColors.orange
-                                        : Colors.white.withValues(alpha: 0.08),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
+            ),
+
+            // Vertical list of steps
+            AnimatedBuilder(
+              animation: _breathController,
+              builder: (context, child) {
+                final breath = _breathController.value;
+                return Column(
+                  children: List.generate(stepCount, (index) {
+                    final active = smoothProgress >= (index * 0.2) - 0.01;
+                    final current = index == widget.activeStep;
+
+                    return GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => widget.onStepTapped(index),
+                      child: SizedBox(
+                        height: rowHeight,
+                        child: Row(
+                          children: [
+                            // Timeline circle node on the left side
+                            SizedBox(
+                              width: nodeWidth,
+                              child: Center(
+                                child: Transform.scale(
+                                  scale: current ? (1.08 + breath * 0.08) : 1.0,
+                                  child: Container(
+                                    width: 28,
+                                    height: 28,
+                                    decoration: BoxDecoration(
                                       color: active
-                                          ? Colors.white.withValues(alpha: 0.16)
-                                          : Colors.white.withValues(alpha: 0.05),
-                                    ),
-                                    boxShadow: active
-                                        ? [
-                                            BoxShadow(
-                                              color: AppColors.orange.withValues(
-                                                alpha: current 
-                                                    ? 0.35 + (breath * 0.25)
-                                                    : 0.24,
+                                          ? AppColors.orange
+                                          : Colors.white.withValues(alpha: 0.08),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: active
+                                            ? Colors.white.withValues(alpha: 0.16)
+                                            : Colors.white.withValues(alpha: 0.05),
+                                      ),
+                                      boxShadow: active
+                                          ? [
+                                              BoxShadow(
+                                                color: AppColors.orange.withValues(
+                                                  alpha: current 
+                                                      ? 0.35 + (breath * 0.25)
+                                                      : 0.24,
+                                                ),
+                                                blurRadius: current 
+                                                    ? 10 + (breath * 10)
+                                                    : 14,
+                                                spreadRadius: current 
+                                                    ? 1 + (breath * 2.5)
+                                                    : 1,
                                               ),
-                                              blurRadius: current 
-                                                  ? 10 + (breath * 10)
-                                                  : 14,
-                                              spreadRadius: current 
-                                                  ? 1 + (breath * 2.5)
-                                                  : 1,
+                                            ]
+                                          : null,
+                                    ),
+                                    child: Icon(
+                                      icons[index],
+                                      color: active ? Colors.white : AppColors.muted,
+                                      size: 15,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+
+                            // Details block to the right of the node
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 8.0, right: 4.0),
+                                child: Row(
+                                  children: [
+                                    // Title and description
+                                    Expanded(
+                                      child: Column(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            labels[index],
+                                            style: TextStyle(
+                                              color: active ? Colors.white : AppColors.muted,
+                                              fontSize: 14,
+                                              fontWeight: active ? FontWeight.w800 : FontWeight.w600,
                                             ),
-                                          ]
-                                        : null,
-                                  ),
-                                  child: Icon(
-                                    icons[index],
-                                    color: active ? Colors.white : AppColors.muted,
-                                    size: 15,
-                                  ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            descriptions[index],
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: active ? Colors.white70 : AppColors.muted.withValues(alpha: 0.8),
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    // Date and time
+                                    Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      crossAxisAlignment: CrossAxisAlignment.end,
+                                      children: [
+                                        Text(
+                                          times[index],
+                                          style: TextStyle(
+                                            color: active ? AppColors.orange : AppColors.muted,
+                                            fontSize: 12,
+                                            fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          dates[index],
+                                          style: TextStyle(
+                                            color: AppColors.muted.withValues(alpha: 0.8),
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(height: 7),
-                              Text(
-                                labels[index],
-                                maxLines: 1,
-                                overflow: TextOverflow.visible,
-                                style: TextStyle(
-                                  color: active ? Colors.white : AppColors.muted,
-                                  fontSize: 7,
-                                  fontWeight: active
-                                      ? FontWeight.w800
-                                      : FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                      );
-                    }),
-                  );
-                },
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class RouteDates extends StatelessWidget {
-  const RouteDates({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 82,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceSoft.withValues(alpha: 0.52),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
-      ),
-      child: Row(
-        children: [
-          const Expanded(
-            child: DateBlock(
-              label: 'Created, 18 Oct 2026',
-              value: 'Diriyah, Riyadh',
+                      ),
+                    );
+                  }),
+                );
+              },
             ),
-          ),
-          Container(
-            width: 36,
-            height: 36,
-            margin: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: AppColors.teal.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.arrow_forward_rounded,
-              color: AppColors.teal,
-              size: 20,
-            ),
-          ),
-          const Expanded(
-            child: DateBlock(
-              label: 'Estimated, 19 Oct 2026',
-              value: 'Jawhra, Jeddah',
-              alignEnd: true,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class DateBlock extends StatelessWidget {
-  const DateBlock({
-    super.key,
-    required this.label,
-    required this.value,
-    this.alignEnd = false,
-  });
-
-  final String label;
-  final String value;
-  final bool alignEnd;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: alignEnd
-          ? CrossAxisAlignment.end
-          : CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            color: AppColors.muted,
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-          ),
+          ],
         ),
-        const SizedBox(height: 7),
-        Text(
-          value,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 14,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
+
 
 class OrderDetails extends StatelessWidget {
   const OrderDetails({super.key});
