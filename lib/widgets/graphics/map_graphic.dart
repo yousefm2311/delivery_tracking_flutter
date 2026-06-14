@@ -190,13 +190,12 @@ class MapPainter extends CustomPainter {
           );
         }
         
-        // Add a micro bounce animation to the car marker based on motion
-        final bounceOffset = Offset(0, -2 * (progress * 150 % 2.0).roundToDouble());
+        // Pin/vehicle slides smoothly along the path with no jitter/shaking
         _drawMapPin(
           canvas,
-          tangent.position + bounceOffset,
+          tangent.position,
           AppColors.orange,
-          Icons.local_shipping_rounded, // shipping truck icon instead of just point marker
+          Icons.local_shipping_rounded,
         );
       }
     }

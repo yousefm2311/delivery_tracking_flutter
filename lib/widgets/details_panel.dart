@@ -266,40 +266,44 @@ class _StatusTimelineState extends State<StatusTimeline>
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final railWidth = constraints.maxWidth - 28;
-          final runnerX = 14 + railWidth * widget.progress.clamp(0.0, 1.0);
+          final maxWidth = constraints.maxWidth;
+          const nodeWidth = 46.0;
+          final smoothProgress = widget.progress.clamp(0.0, 1.0);
+          final runnerX = (nodeWidth / 2) + smoothProgress * (maxWidth - nodeWidth);
 
           return Stack(
             alignment: Alignment.topCenter,
             children: [
-              // Timeline line
+              // Dotted line centered vertically at y = 24 (matching the 28px node circles center)
               Positioned(
-                left: 14,
-                right: 14,
-                top: 15,
+                left: nodeWidth / 2,
+                right: nodeWidth / 2,
+                top: 23, // y = 24 (center of 2px stroke)
                 child: CustomPaint(
-                  size: Size(railWidth, 2),
-                  painter: DottedLinePainter(progress: widget.progress),
+                  size: Size(maxWidth - nodeWidth, 2),
+                  painter: DottedLinePainter(progress: smoothProgress),
                 ),
               ),
               
-              // Animated runner indicator
+              // Perfectly aligned runner dot
               Positioned(
-                left: runnerX - 4,
-                top: 10,
-                child: Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: AppColors.orange,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.orange.withValues(alpha: 0.55),
-                        blurRadius: 14,
-                        spreadRadius: 3,
-                      ),
-                    ],
+                left: runnerX - 3.5, // Center the 7px circle on runnerX
+                top: 20.5, // y = 24 (center of 7px dot)
+                child: IgnorePointer(
+                  child: Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: AppColors.orange,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.orange.withValues(alpha: 0.55),
+                          blurRadius: 14,
+                          spreadRadius: 3,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -312,13 +316,15 @@ class _StatusTimelineState extends State<StatusTimeline>
                   return Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: List.generate(icons.length, (index) {
-                      final active = index <= widget.activeStep;
+                      // Circle lights up only when the runner/line reaches it (progress >= index * 0.2)
+                      final active = smoothProgress >= (index * 0.2) - 0.01;
+                      // Circle scales up to indicate it is the current target stage
                       final current = index == widget.activeStep;
                       return GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () => widget.onStepTapped(index),
                         child: SizedBox(
-                          width: 52,
+                          width: nodeWidth,
                           child: Column(
                             children: [
                               Transform.scale(

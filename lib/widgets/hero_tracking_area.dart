@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:delivery_tracking_flutter/constants/app_colors.dart';
 import 'package:delivery_tracking_flutter/models/delivery_animation_state.dart';
 import 'package:delivery_tracking_flutter/widgets/graphics/hero_background.dart';
 import 'package:delivery_tracking_flutter/widgets/graphics/map_graphic.dart';
